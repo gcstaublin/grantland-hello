@@ -4,6 +4,11 @@ import content from "../data/content.json";
 import Header from "../components/Header.astro";
 import ContentSection from "../components/ContentSection.astro";
 import ChatPanel from "../components/ChatPanel.astro";
+
+// The chat menu is built from the sections, in order, so it can't drift from them
+const menu = content.sections
+  .map((section, i) => `  ${i} — ${section.menuLabel}`)
+  .join("\n");
 ---
 
 <html lang="en">
@@ -48,7 +53,7 @@ import ChatPanel from "../components/ChatPanel.astro";
         <!---------------------------------- -->
         {
           content.sections.map((section, i) => (
-            <ContentSection section={section} isDefault={i === 0} />
+            <ContentSection section={section} menuNumber={i} isDefault={i === 0} />
           ))
         }
 
@@ -58,7 +63,6 @@ import ChatPanel from "../components/ChatPanel.astro";
         <section
           id="offline-section"
           class="offline-section"
-          data-section-id="offline"
           style="display: none;"
           data-section-id={content.offline.id}
         >
@@ -84,7 +88,7 @@ import ChatPanel from "../components/ChatPanel.astro";
       </main>
       <!-- Chat panel -->
       <!---------------------------------- -->
-      <ChatPanel chat={content.chat} />
+      <ChatPanel chat={content.chat} menu={menu} />
     </div>
 
     <!-- Chat Scripts -->
@@ -92,26 +96,8 @@ import ChatPanel from "../components/ChatPanel.astro";
     <script>
       import { initChat } from "../scripts/chat.js";
 
-      // Pass chat strings to JS at runtime
-      const chatData = {
-        welcome:
-          "SIGNAL ESTABLISHED.\n\nWelcome to Grantland. I am the interface between you and Grant.\n\nState your directive:\n\n  0 — INTRO\n  1 — FIRST DESIGN JOB\n  2 — TWO WEEKS OF CHANGE\n  3 — LONELINESS OF LONG DISTANCE RUNNING\n  4 — MY DESK IS A TV STUDIO\n\nOr type SCROLL to access all files simultaneously.\n\nType EXIT to terminate the session.",
-        options:
-          "Re-state your directive:\n\n  0 — INTRO\n  1 — FIRST DESIGN JOB\n  2 — TWO WEEKS OF CHANGE\n  3 — LONELINESS OF LONG DISTANCE RUNNING\n  4 — MY DESK IS A TV STUDIO\n\nOr type SCROLL / EXIT.",
-        unknown: "SIGNAL UNCLEAR. Input not recognized.",
-        exitMessage:
-          "SESSION TERMINATED.\n\nThank you for the interrogation. The subject has gone offline.\n\nType RESTART to reinitiate the sequence.",
-        scrollActivated:
-          "SCROLL MODE ACTIVATED.\nAll files now accessible simultaneously.\n\nType CHAT to return to directed mode.",
-        chatRestored:
-          "DIRECTED MODE RESTORED.\n\nSelect your next directive:\n\n  0 — INTRO\n. 1 — FIRST DESIGN JOB\n  2 — TWO WEEKS OF CHANGE\n  3 — LONELINESS OF LONG DISTANCE RUNNING\n  4 — MY DESK IS A TV STUDIO",
-        restart:
-          "SEQUENCE REINITIATING...\n// session restored\n\nSIGNAL ESTABLISHED. Welcome back.\n\n  0 — INTRO\n. 1 — FIRST DESIGN JOB\n  2 — TWO WEEKS OF CHANGE\n  3 — LONELINESS OF LONG DISTANCE RUNNING\n  4 — MY DESK IS A TV STUDIO\n\nOr type SCROLL / EXIT.",
-        accessing: "ACCESSING FILE:",
-      };
-
       document.addEventListener("DOMContentLoaded", () => {
-        initChat(chatData);
+        initChat();
 
         const themeToggle = document.getElementById("theme-toggle");
         themeToggle.addEventListener("click", () => {

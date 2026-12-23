@@ -242,7 +242,7 @@ const config = {
   .chat-input {
     flex: 1;
     background: var(--chat-surface);
-    border: 1px solid var(--chat-border);
+    border: 1px solid var(--chat-control-border);
     color: var(--text);
     padding: 9px 12px;
     outline: none;
@@ -251,7 +251,7 @@ const config = {
   }
 
   .chat-input:focus {
-    border-color: var(--chat-border-focus);
+    border-color: var(--text-utility);
   }
 
   .chat-input::placeholder {
@@ -266,7 +266,7 @@ const config = {
 
   .chat-submit {
     background: transparent;
-    border: 1px solid var(--chat-border);
+    border: 1px solid var(--chat-control-border);
     color: var(--text-muted);
     width: 40px;
     height: 40px;
@@ -282,7 +282,7 @@ const config = {
 
   .chat-submit:hover {
     color: var(--text);
-    border-color: var(--border-light);
+    border-color: var(--text-muted);
   }
 
   .chat-submit:disabled {

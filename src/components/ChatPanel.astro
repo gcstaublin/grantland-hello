@@ -1,12 +1,23 @@
 ---
-const { chat } = Astro.props;
 import "../styles/global.css";
+const { chat, menu } = Astro.props;
+
+// Everything chat.js needs, with {menu} filled in. Read back from data-config.
+const config = {
+  ...chat,
+  messages: Object.fromEntries(
+    Object.entries(chat.messages as Record<string, string>).map(
+      ([key, text]) => [key, text.replace("{menu}", () => menu)],
+    ),
+  ),
+};
 ---
 
 <aside
   class="chat-panel"
   id="chat-panel"
   aria-label="The Interrogation chat interface"
+  data-config={JSON.stringify(config)}
 >
   <div class="chat-header">
     <div class="chat-title mono--small">{chat.panelTitle}</div>
@@ -26,7 +37,7 @@ import "../styles/global.css";
         type="text"
         class="chat-input mono--medium"
         id="chat-input"
-        placeholder="enter directive..."
+        placeholder={chat.placeholder}
         aria-label="Chat input"
         spellcheck="false"
         autocorrect="off"
@@ -42,7 +53,9 @@ import "../styles/global.css";
   </div>
 
   <div class="chat-footer">
-    <span class="mode-badge mono--extra-small" id="mode-badge">CHAT MODE</span>
+    <span class="mode-badge mono--extra-small" id="mode-badge"
+      >{chat.modeLabels.chat}</span
+    >
     <button
       class="chat-clear-btn mono--extra-small"
       id="chat-clear-btn"

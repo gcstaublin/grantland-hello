@@ -7,13 +7,13 @@ interface BodyItem {
   caption?: string;
 }
 
-const { section, isDefault = false } = Astro.props;
+const { section, menuNumber, isDefault = false } = Astro.props;
 ---
 
 <section
   class:list={["content-section", { "is-visible": isDefault }]}
   data-section-id={section.id}
-  data-keywords={section.keywords.join(",")}
+  data-keywords={[...section.keywords, menuNumber].join(",")}
   style={isDefault ? "" : "display: none;"}
 >
   <div class="hero-noise hero__noise">

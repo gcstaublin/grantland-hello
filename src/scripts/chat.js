@@ -1,17 +1,35 @@
 /**
  * Chat interface controller.
  * Manages the fake chat interaction, section visibility, and localStorage persistence.
+ *
+ * All copy and command words live in src/data/content.json:
+ *   - New menu option:   add an entry to `sections` (with a `menuLabel`)
+ *   - New command alias: add a word to `chat.commands`
+ *   - New command:       add it to `chat.commands`, then add a handler to `commandHandlers`
  */
 
 const STORAGE_KEY = "chat_history";
 const SECTION_KEY = "current_section";
 const MODE_KEY = "chat_mode";
 
+const LEAVE_MS = 280; // how long a section takes to fade out
+const ENTER_DELAY_MS = 200; // wait before fading in its replacement
+
+// Commands available while online. `restart` is handled separately, as it only
+// applies while offline.
+const commandHandlers = {
+  exit: triggerExit,
+  scroll: triggerScrollMode,
+  chat: triggerChatMode,
+};
+
 // ─── State ──────────────────────────────────────────────────────────────────
+
+let config; // `chat` from content.json, passed through ChatPanel's data-config
 
 let state = {
   mode: "chat", // 'chat' | 'scroll'
-  currentSection: "landing",
+  currentSection: null, // defaults to the first section
   isOffline: false,
   history: [], // [{type, text, ts}]
 };
@@ -19,333 +37,266 @@ let state = {
 // ─── DOM refs ────────────────────────────────────────────────────────────────
 
 let $messages,
-  $form,
   $input,
-  $submit,
   $clearBtn,
   $modeBadge,
   $statusDot,
   $statusText,
   $mainContent,
+  $sections,
   $offlineSection,
   $headerLabel;
 
 // ─── Init ────────────────────────────────────────────────────────────────────
 
-export function initChat(chatData) {
+export function initChat() {
+  config = JSON.parse(document.getElementById("chat-panel").dataset.config);
+
   $messages = document.getElementById("chat-messages");
-  $form = document.getElementById("chat-form");
   $input = document.getElementById("chat-input");
-  $submit = document.getElementById("chat-submit");
   $clearBtn = document.getElementById("chat-clear-btn");
   $modeBadge = document.getElementById("mode-badge");
   $statusDot = document.getElementById("chat-status-dot");
   $statusText = document.getElementById("chat-status-text");
   $mainContent = document.getElementById("js-main__content");
+  $sections = [...document.querySelectorAll(".content-section")];
   $offlineSection = document.getElementById("offline-section");
   $headerLabel = document.getElementById("header-section-label");
 
+  state.currentSection = $sections[0].dataset.sectionId;
   loadState();
 
   if (state.history.length > 0) {
     restoreHistory();
-    restoreSection();
-    restoreMode();
+    restoreView();
     updateClearBtn();
   } else {
     // Fresh start
-    setTimeout(() => {
-      addSystemMessage(chatData.welcome, true);
-    }, 300);
+    reply(config.messages.welcome);
   }
 
-  $form.addEventListener("submit", (e) => {
+  document.getElementById("chat-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    handleInput(chatData);
+    handleInput();
   });
 
-  $clearBtn.addEventListener("click", () => {
-    clearHistory(chatData);
-  });
+  $clearBtn.addEventListener("click", clearHistory);
 
   $offlineSection
     .querySelector(".offline-cta")
-    .addEventListener("click", () => {
-      triggerRestart(chatData);
-    });
+    .addEventListener("click", triggerRestart);
 }
 
 // ─── Input Handler ───────────────────────────────────────────────────────────
 
-function handleInput(chatData) {
+function handleInput() {
   const raw = $input.value.trim();
   if (!raw) return;
 
-  const input = raw.toLowerCase().trim();
+  const input = raw.toLowerCase();
   $input.value = "";
 
-  addUserMessage(raw);
+  addMessage("user", raw);
 
   if (state.isOffline) {
-    if (input === "restart") {
-      triggerRestart(chatData);
+    if (config.commands.restart.includes(input)) {
+      triggerRestart();
     } else {
-      setTimeout(() => {
-        addSystemMessage(
-          "SESSION TERMINATED.\nType RESTART to reinitiate.",
-          true,
-        );
-      }, 400);
+      reply(config.messages.offline, 400);
     }
     return;
   }
 
-  // Commands
-    if (input === "exit") {
-      triggerExit(chatData);
-      return;
-    }
-
-  if (input === "scroll") {
-    triggerScrollMode(chatData);
+  // Commands win over section keywords
+  const command = Object.keys(commandHandlers).find((name) =>
+    config.commands[name].includes(input),
+  );
+  if (command) {
+    commandHandlers[command]();
     return;
   }
 
-  if (input === "chat") {
-    triggerChatMode(chatData);
-    return;
-  }
-
-  // Section matching
   const matched = matchSection(input);
   if (matched) {
+    const { sectionId } = matched.dataset;
     showTyping(() => {
-      addSystemMessage(
-        `${chatData.accessing} ${matched.dataset.sectionId.toUpperCase()}...`,
+      addMessage(
+        "system",
+        `${config.messages.accessing} ${sectionId.toUpperCase()}...`,
         false,
       );
-      setTimeout(() => {
-        switchSection(matched.dataset.sectionId);
-      }, 150);
+      setTimeout(() => switchSection(sectionId), 150);
     });
     return;
   }
 
   // Unknown
-  setTimeout(() => {
-    addSystemMessage(chatData.unknown, true);
-    setTimeout(() => {
-      addSystemMessage(chatData.options, true);
-    }, 600);
-  }, 400);
+  reply(config.messages.unknown, 400);
+  reply(config.messages.options, 1000);
 }
 
 // ─── Section Matching ────────────────────────────────────────────────────────
 
 function matchSection(input) {
-  const sections = document.querySelectorAll(".content-section");
-  for (const section of sections) {
-    const keywords = section.dataset.keywords.split(",");
-    if (keywords.some((k) => k.trim() === input || input.includes(k.trim()))) {
-      return section;
-    }
-  }
-  return null;
+  // An exact menu number wins, so that "10" isn't caught by the keyword "0"
+  if (/^\d+$/.test(input) && $sections[input]) return $sections[input];
+
+  return $sections.find((section) =>
+    section.dataset.keywords.split(",").some((k) => input.includes(k.trim())),
+  );
 }
 
-// ─── Section Transitions ─────────────────────────────────────────────────────
+// ─── Section Visibility ──────────────────────────────────────────────────────
+
+function findSection(id) {
+  return $sections.find((s) => s.dataset.sectionId === id);
+}
+
+function visibleSection() {
+  return $sections.find((s) => s.classList.contains("is-visible"));
+}
+
+/** Fade an element in and scroll back to the top. */
+function fadeIn(el, display = "block") {
+  el.style.display = display;
+  // Force reflow before adding class so transition fires
+  void el.offsetHeight;
+  el.classList.add("is-visible");
+  $mainContent.scrollTop = 0;
+}
+
+/** Fade an element out, then remove it from the layout. */
+function fadeOut(el) {
+  el.classList.add("is-leaving");
+  el.classList.remove("is-visible");
+  setTimeout(() => {
+    el.classList.remove("is-leaving");
+    el.style.display = "none";
+  }, LEAVE_MS);
+}
+
+/** Show the sections that pass the test and hide the rest, without a fade. */
+function showSections(test) {
+  $sections.forEach((s) => {
+    const show = test(s);
+    s.classList.toggle("is-visible", show);
+    s.classList.remove("is-leaving");
+    s.style.display = show ? "block" : "none";
+  });
+}
 
 function switchSection(newId) {
   if (state.isOffline) return;
   if (state.mode === "scroll") return;
   if (state.currentSection === newId) return;
 
-  const current = document.querySelector(".content-section.is-visible");
-  const next = document.querySelector(`[data-section-id="${newId}"]`);
-
+  const next = findSection(newId);
   if (!next) return;
 
-  // Hide offline if visible
-  if ($offlineSection.classList.contains("is-visible")) {
-    $offlineSection.classList.add("is-leaving");
-    $offlineSection.classList.remove("is-visible");
-    setTimeout(() => {
-      $offlineSection.classList.remove("is-leaving");
-      $offlineSection.style.display = "none";
-    }, 300);
-  }
-
-  if (current) {
-    current.classList.add("is-leaving");
-    current.classList.remove("is-visible");
-    setTimeout(() => {
-      current.classList.remove("is-leaving");
-      current.style.display = "none";
-    }, 280);
-  }
-
-  setTimeout(
-    () => {
-      next.style.display = "block";
-      // Force reflow before adding class so transition fires
-      void next.offsetHeight;
-      next.classList.add("is-visible");
-      $mainContent.scrollTop = 0;
-    },
-    current ? 200 : 0,
-  );
+  const current = visibleSection();
+  if (current) fadeOut(current);
+  setTimeout(() => fadeIn(next), current ? ENTER_DELAY_MS : 0);
 
   state.currentSection = newId;
   updateHeaderLabel(newId);
   saveState();
 }
 
-function showSection(id) {
-  switchSection(id);
-}
-
 // ─── Mode Switching ───────────────────────────────────────────────────────────
 
-function triggerScrollMode(chatData) {
+/** Update the page to match state.mode. */
+function applyMode() {
+  const isScroll = state.mode === "scroll";
+  showSections(
+    (s) => isScroll || s.dataset.sectionId === state.currentSection,
+  );
+  $mainContent.classList.toggle("scroll-mode", isScroll);
+  updateModeBadge();
+}
+
+function updateModeBadge() {
+  $modeBadge.textContent = config.modeLabels[state.mode];
+}
+
+function triggerScrollMode() {
   state.mode = "scroll";
-
-  // Show all sections
-  const sections = document.querySelectorAll(".content-section");
-  sections.forEach((s) => {
-    s.style.display = "block";
-    s.classList.add("is-visible");
-    s.classList.remove("is-leaving");
-  });
-
-  $mainContent.classList.add("scroll-mode");
-  $modeBadge.textContent = "SCROLL MODE";
+  applyMode();
   $mainContent.scrollTop = 0;
-
-  setTimeout(() => {
-    addSystemMessage(chatData.scrollActivated, true);
-  }, 300);
-
+  reply(config.messages.scroll);
   saveState();
 }
 
-function triggerChatMode(chatData) {
+function triggerChatMode() {
   state.mode = "chat";
-  $mainContent.classList.remove("scroll-mode");
-  $modeBadge.textContent = "CHAT MODE";
-
-  // Hide all except current
-  const sections = document.querySelectorAll(".content-section");
-  sections.forEach((s) => {
-    if (s.dataset.sectionId !== state.currentSection) {
-      s.classList.remove("is-visible", "is-leaving");
-      s.style.display = "none";
-    }
-  });
-
-  setTimeout(() => {
-    addSystemMessage(chatData.chatRestored, true);
-  }, 300);
-
+  applyMode();
+  reply(config.messages.chat);
   saveState();
 }
 
 // ─── Exit / Restart ───────────────────────────────────────────────────────────
 
-function triggerExit(chatData) {
+/** Update the status line and input hint to match state.isOffline. */
+function updateStatus() {
+  const { isOffline } = state;
+  $statusDot.classList.toggle("active", !isOffline);
+  $statusDot.classList.toggle("offline", isOffline);
+  $statusText.textContent = isOffline
+    ? config.statusOffline
+    : config.statusLabel;
+  $input.placeholder = isOffline
+    ? config.placeholderOffline
+    : config.placeholder;
+}
+
+function triggerExit() {
   state.isOffline = true;
+  state.mode = "chat";
 
-  const current = document.querySelector(".content-section.is-visible");
-  if (current) {
-    current.classList.add("is-leaving");
-    current.classList.remove("is-visible");
-    setTimeout(() => {
-      current.classList.remove("is-leaving");
-      current.style.display = "none";
-    }, 280);
-  }
+  // In scroll mode every section is visible, so hide them all
+  $sections.filter((s) => s.classList.contains("is-visible")).forEach(fadeOut);
+  setTimeout(() => fadeIn($offlineSection, "flex"), ENTER_DELAY_MS);
 
-  setTimeout(() => {
-    $offlineSection.style.display = "flex";
-    void $offlineSection.offsetHeight;
-    $offlineSection.classList.add("is-visible");
-    $mainContent.scrollTop = 0;
-  }, 200);
-
-  $statusDot.classList.remove("active");
-  $statusDot.classList.add("offline");
-  $statusText.textContent = "OFFLINE";
-
-  $input.disabled = false;
-  $input.placeholder = "type RESTART...";
-
-  setTimeout(() => {
-    addSystemMessage(chatData.exitMessage, true);
-  }, 300);
-
+  // The offline section can't show while the scroll-mode class is on
+  $mainContent.classList.remove("scroll-mode");
+  updateModeBadge();
+  updateStatus();
   updateHeaderLabel(null);
+  reply(config.messages.exit);
   saveState();
 }
 
-function triggerRestart(chatData) {
+function triggerRestart() {
+  const [firstSection] = $sections;
   state.isOffline = false;
-  state.currentSection = "landing";
+  state.currentSection = firstSection.dataset.sectionId;
   state.mode = "chat";
 
-  // Hide offline
-  $offlineSection.classList.add("is-leaving");
-  $offlineSection.classList.remove("is-visible");
-  setTimeout(() => {
-    $offlineSection.classList.remove("is-leaving");
-    $offlineSection.style.display = "none";
-  }, 280);
+  fadeOut($offlineSection);
+  setTimeout(() => fadeIn(firstSection), ENTER_DELAY_MS);
 
-  // Show landing
-  const landing = document.querySelector('[data-section-id="landing"]');
-  if (landing) {
-    setTimeout(() => {
-      landing.style.display = "block";
-      void landing.offsetHeight;
-      landing.classList.add("is-visible");
-      $mainContent.scrollTop = 0;
-    }, 200);
-  }
-
-  $statusDot.classList.add("active");
-  $statusDot.classList.remove("offline");
-  $statusText.textContent = "STATUS: SECURE";
-
-  $input.disabled = false;
-  $input.placeholder = "enter directive...";
-  $modeBadge.textContent = "CHAT MODE";
-
-  setTimeout(() => {
-    addSystemMessage(chatData.restart, true);
-  }, 300);
-
-  updateHeaderLabel("landing");
   $mainContent.classList.remove("scroll-mode");
+  updateModeBadge();
+  updateStatus();
+  updateHeaderLabel(state.currentSection);
+  reply(config.messages.restart);
   saveState();
 }
 
 // ─── Message Rendering ────────────────────────────────────────────────────────
 
-function addSystemMessage(text, save = true) {
-  const ts = Date.now();
-  renderMessage({ type: "system", text, ts });
+/** Send a system message after a short pause. */
+function reply(text, delay = 300) {
+  setTimeout(() => addMessage("system", text), delay);
+}
+
+function addMessage(type, text, save = true) {
+  const message = { type, text, ts: Date.now() };
+  renderMessage(message);
   if (save) {
-    state.history.push({ type: "system", text, ts });
+    state.history.push(message);
     updateClearBtn();
     saveState();
   }
-  scrollMessages();
-}
-
-function addUserMessage(text) {
-  const ts = Date.now();
-  renderMessage({ type: "user", text, ts });
-  state.history.push({ type: "user", text, ts });
-  updateClearBtn();
-  saveState();
   scrollMessages();
 }
 
@@ -364,7 +315,6 @@ function renderMessage({ type, text, ts }) {
   msg.appendChild(bubble);
   msg.appendChild(timestamp);
   $messages.appendChild(msg);
-  return msg;
 }
 
 function showTyping(callback) {
@@ -380,7 +330,8 @@ function showTyping(callback) {
   scrollMessages();
 
   setTimeout(() => {
-    $messages.removeChild(indicator);
+    // Not removeChild: clearing the history may already have removed it
+    indicator.remove();
     callback();
   }, 700);
 }
@@ -395,36 +346,22 @@ function scrollMessages() {
 
 function updateHeaderLabel(sectionId) {
   if (!$headerLabel) return;
-  if (!sectionId) {
-    $headerLabel.textContent = "";
-    return;
-  }
-  const section = document.querySelector(`[data-section-id="${sectionId}"]`);
-  if (section) {
-    const label = section.querySelector(".section-label");
-    $headerLabel.textContent = label ? label.textContent : "";
-  }
+  const label = findSection(sectionId)?.querySelector(".section-label");
+  $headerLabel.textContent = label ? label.textContent : "";
 }
 
 // ─── Clear History ────────────────────────────────────────────────────────────
 
-function clearHistory(chatData) {
+function clearHistory() {
   state.history = [];
   $messages.innerHTML = "";
   updateClearBtn();
   saveState();
-
-  setTimeout(() => {
-    addSystemMessage(chatData.welcome, true);
-  }, 100);
+  reply(config.messages.welcome, 100);
 }
 
 function updateClearBtn() {
-  if (state.history.length > 0) {
-    $clearBtn.classList.add("has-history");
-  } else {
-    $clearBtn.classList.remove("has-history");
-  }
+  $clearBtn.classList.toggle("has-history", state.history.length > 0);
 }
 
 // ─── Persistence ──────────────────────────────────────────────────────────────
@@ -468,60 +405,17 @@ function restoreHistory() {
   scrollMessages();
 }
 
-function restoreSection() {
+function restoreView() {
   if (state.isOffline) {
-    // Show offline state
-    const sections = document.querySelectorAll(".content-section");
-    sections.forEach((s) => {
-      s.classList.remove("is-visible", "is-leaving");
-      s.style.display = "none";
-    });
-    $offlineSection.style.display = "flex";
-    void $offlineSection.offsetHeight;
-    $offlineSection.classList.add("is-visible");
-
-    $statusDot.classList.remove("active");
-    $statusDot.classList.add("offline");
-    $statusText.textContent = "OFFLINE";
-    $input.placeholder = "type RESTART...";
+    showSections(() => false);
+    fadeIn($offlineSection, "flex");
+    updateStatus();
+    updateModeBadge();
     return;
   }
 
-  if (state.mode === "scroll") {
-    const sections = document.querySelectorAll(".content-section");
-    sections.forEach((s) => {
-      s.style.display = "block";
-      s.classList.add("is-visible");
-    });
-    $mainContent.classList.add("scroll-mode");
-    $modeBadge.textContent = "SCROLL MODE";
-    return;
-  }
-
-  // Chat mode: show only current section
-  const sections = document.querySelectorAll(".content-section");
-  sections.forEach((s) => {
-    const isTarget = s.dataset.sectionId === state.currentSection;
-    if (isTarget) {
-      s.style.display = "block";
-      s.classList.add("is-visible");
-    } else {
-      s.classList.remove("is-visible", "is-leaving");
-      s.style.display = "none";
-    }
-  });
-
-  updateHeaderLabel(state.currentSection);
-}
-
-function restoreMode() {
-  $modeBadge.textContent =
-    state.mode === "scroll" ? "SCROLL MODE" : "CHAT MODE";
-  if (state.isOffline) {
-    $statusDot.classList.remove("active");
-    $statusDot.classList.add("offline");
-    $statusText.textContent = "OFFLINE";
-  }
+  applyMode();
+  if (state.mode === "chat") updateHeaderLabel(state.currentSection);
 }
 
 // ─── Utilities ────────────────────────────────────────────────────────────────

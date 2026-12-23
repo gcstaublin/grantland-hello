@@ -7,7 +7,8 @@
   "sections": [
     {
       "id": "landing",
-      "keywords": ["home", "landing", "0", "start"],
+      "menuLabel": "INTRO",
+      "keywords": ["home", "landing", "start"],
       "label": "// NOW ENTERING GRANTLAND  // ",
       "title": "A place for grant to talk about grant",
       "lead": "These are hard words to write. I love to talk about myself. I also hate it.",
@@ -71,14 +72,14 @@
     },
     {
       "id": "first-design-job",
+      "menuLabel": "FIRST DESIGN JOB",
       "keywords": [
         "print",
         "pip printing",
         "factory",
         "first job",
         "design",
-        "origins",
-        "1"
+        "origins"
       ],
       "label": "// MY FIRST DESIGN JOB //",
       "title": "TRADING A 12-HOUR SHIFT FOR A NEW LIFE",
@@ -152,6 +153,7 @@
     },
     {
       "id": "newspaper-to-tech",
+      "menuLabel": "TWO WEEKS OF CHANGE",
       "keywords": [
         "newspaper",
         "boston globe",
@@ -159,8 +161,7 @@
         "css",
         "upstatement",
         "career change",
-        "tech",
-        "2"
+        "tech"
       ],
       "label": "// THE UNEXPECTED LEARNING OPPORTUNITY //",
       "title": "HOW TWO WEEKS OF TRAINING ENDED MY NEWSPAPER CAREER",
@@ -220,14 +221,14 @@
     },
     {
       "id": "long-distance-running",
+      "menuLabel": "LONELINESS OF LONG DISTANCE RUNNING",
       "keywords": [
         "running",
         "health",
         "marathons",
         "determination",
         "inner peace",
-        "new orleans",
-        "3"
+        "new orleans"
       ],
       "label": "// THE RESTORATIVE NATURE OF LONG RUNS //",
       "title": "The loneliness of the long distance runner",
@@ -273,13 +274,13 @@
     },
     {
       "id": "remote-work",
+      "menuLabel": "MY DESK IS A TV STUDIO",
       "keywords": [
         "remote work",
         "flexibility",
         "focus",
         "hermit",
-        "commute",
-        "4"
+        "commute"
       ],
       "label": "// THE SHORT COMMUTE //",
       "title": "The commute is optional but the focus isn't",
@@ -350,13 +351,29 @@
   "chat": {
     "panelTitle": "THE INTERROGATION",
     "statusLabel": "STATUS: SECURE",
-    "welcome": "SIGNAL ESTABLISHED.\n\nWelcome to The Interrogation. I am the interface between you and the subject.\n\nState your directive:\n\n  1 — BACKGROUND\n  2 — WORK\n  3 — PHILOSOPHY\n  4 — SKILLS\n\nOr type SCROLL to access all files simultaneously.\nType EXIT to terminate the session.",
-    "options": "  1 — BACKGROUND\n  2 — WORK\n  3 — PHILOSOPHY\n  4 — SKILLS\n\nOr type SCROLL / EXIT.",
-    "unknown": "SIGNAL UNCLEAR. Input not recognized.",
-    "exitMessage": "SESSION TERMINATED.\n\nThank you for the interrogation. The subject has gone offline.\n\nType RESTART to reinitiate the sequence.",
-    "scrollActivated": "SCROLL MODE ACTIVATED.\nAll files now accessible simultaneously.\n\nType CHAT to return to directed mode.",
-    "chatRestored": "DIRECTED MODE RESTORED.\n\nSelect your next directive:\n\n  1 — BACKGROUND\n  2 — WORK\n  3 — PHILOSOPHY\n  4 — SKILLS",
-    "restart": "SEQUENCE REINITIATING...\n// session restored\n\nSIGNAL ESTABLISHED. Welcome back.\n\n  1 — BACKGROUND\n  2 — WORK\n  3 — PHILOSOPHY\n  4 — SKILLS\n\nOr type SCROLL / EXIT.",
-    "accessing": "ACCESSING FILE:"
+    "statusOffline": "OFFLINE",
+    "placeholder": "enter directive...",
+    "placeholderOffline": "type RESTART...",
+    "modeLabels": {
+      "chat": "CHAT MODE",
+      "scroll": "SCROLL MODE"
+    },
+    "commands": {
+      "exit": ["exit"],
+      "scroll": ["scroll"],
+      "chat": ["chat"],
+      "restart": ["restart"]
+    },
+    "messages": {
+      "welcome": "SIGNAL ESTABLISHED.\n\nWelcome to Grantland. I am the interface between you and Grant.\n\nState your directive:\n\n{menu}\n\nOr type SCROLL to access all files simultaneously.\n\nType EXIT to terminate the session.",
+      "options": "Re-state your directive:\n\n{menu}\n\nOr type SCROLL / EXIT.",
+      "unknown": "SIGNAL UNCLEAR. Input not recognized.",
+      "accessing": "ACCESSING FILE:",
+      "scroll": "SCROLL MODE ACTIVATED.\nAll files now accessible simultaneously.\n\nType CHAT to return to directed mode.",
+      "chat": "DIRECTED MODE RESTORED.\n\nSelect your next directive:\n\n{menu}",
+      "exit": "SESSION TERMINATED.\n\nThank you for the interrogation. The subject has gone offline.\n\nType RESTART to reinitiate the sequence.",
+      "offline": "SESSION TERMINATED.\nType RESTART to reinitiate.",
+      "restart": "SEQUENCE REINITIATING...\n// session restored\n\nSIGNAL ESTABLISHED. Welcome back.\n\n{menu}\n\nOr type SCROLL / EXIT."
+    }
   }
 }

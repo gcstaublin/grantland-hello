@@ -11,52 +11,63 @@
 /* Color Vars
 // -------------------------------------------- */
 :root {
-  --bg: rgba(16, 20, 23, 1);
-  --surface: rgba(25, 31, 36, 1);
-  --surface-alt: rgba(44, 52, 62, 0.95);
-  /* --border: rgba(122, 138, 153, 0.6); */
-  --border: rgba(122, 138, 153, 0.25);
-  --border-light: rgba(122, 138, 153, 0.4);
+  --bg: oklch(0.1883 0.0088 240.4);
+  --surface: oklch(0.235 0.013 243);
+  --surface-alt: oklch(0.322 0.021 254 / 0.95);
+  /* --border: oklch(0.626 0.029 247 / 0.6); */
+  --border: oklch(0.626 0.029 247 / 0.25);
+  --border-light: oklch(0.626 0.029 247 / 0.4);
 
-  --text: rgba(230, 242, 255, 1);
-  --text-dim: rgba(157, 170, 184, 1);
-  --text-muted: rgba(230, 242, 255, 0.4);
-  --text-utility: rgba(0, 156, 227, 0.8);
-  --text-warning: rgba(242, 182, 0, 0.8);
+  --text: oklch(0.956 0.0217 250.2);
+  --text-dim: oklch(0.7323 0.025 250.2);
+  --text-muted: oklch(0.956 0.0217 250.2 / 0.4);
+  --text-utility: oklch(0.6597 0.1496 239.4 / 0.8);
+  --text-warning: oklch(0.8094 0.166 84.6 / 0.8);
 
-  --chat-bg: #0c0c0c;
-  --chat-surface: #141414;
-  --chat-border: #1c1c1c;
+  --chat-bg: oklch(0.154 0 0);
+  --chat-surface: oklch(0.191 0 0);
+  --chat-border: oklch(0.226 0 0);
+  --chat-control-border: var(--chat-border);
   --chat-foreground: var(--text-dim);
-  --chat-surface-user: rgba(0, 156, 227, 0.8);
+  --chat-surface-user: oklch(0.6597 0.1496 239.4 / 0.8);
   --chat-foreground-user: var(--text);
-  --chat-dot-bg-active: #4caf50;
-  --chat-dot-shadow-active: rgba(76, 175, 80, 0.4);
-  --chat-dot-bg-offline: #666;
+  --chat-dot-bg-active: oklch(0.6731 0.1624 144.2);
+  --chat-dot-shadow-active: oklch(0.6731 0.1624 144.2 / 0.4);
+  --chat-dot-bg-offline: oklch(0.51 0 0);
 }
 
 
 /* Light Theme Vars
 // -------------------------------------------- */
+/* Three layers, like the dark theme: white cards, a pale steel page, and a
+   deeper chat panel. Every neutral shares one cool hue; the accents are the
+   dark theme's blue and amber, darkened to hold up on a light page. */
 [data-theme="light"] {
+  --bg: oklch(0.96 0.007 240);
+  --surface: oklch(0.992 0.003 240);
+  --surface-alt: oklch(0.9 0.018 240);
+  --border: oklch(0.84 0.016 240);
+  --border-light: oklch(0.75 0.022 240);
 
-  /* --bg: rgba(249, 250, 251, 1); */
-  --bg: rgb(252, 251, 251);
-  /* --surface: rgba(242, 245, 247, 1); */
-  --surface: rgb(235, 238, 240);
-  --surface-alt: rgba(220, 225, 230, 1);
-  --border: rgba(211, 216, 222, 0.6);
-  --border-light: rgba(211, 216, 222, 0.8);
+  --text: oklch(0.27 0.045 248);
+  --text-dim: oklch(0.43 0.035 248);
+  --text-muted: oklch(0.48 0.03 248);
+  --text-utility: oklch(0.47 0.11 242);
+  --text-warning: oklch(0.6 0.13 70);
 
-  --text: rgba(19, 41, 63, 1);
-  --text-dim: rgba(80, 98, 119, 1);
-  --text-muted: rgba(19, 41, 63, 0.6);
+  --chat-bg: oklch(0.925 0.013 240);
+  --chat-surface: var(--surface);
+  --chat-border: oklch(0.85 0.017 240);
+  --chat-control-border: oklch(0.6 0.025 240);
+  --chat-surface-user: var(--text-utility);
+  --chat-foreground-user: var(--surface);
+  --chat-dot-bg-active: oklch(0.58 0.15 146);
+  --chat-dot-shadow-active: oklch(0.58 0.15 146 / 0.35);
+}
 
-  --chat-bg: var(--bg);
-  --chat-surface: rgba(237, 235, 233, 0.6);
-  --chat-border:rgba(224, 221, 221, 0.5);
-  --chat-foreground-user: var(--bg);
-  --chat-surface-user: rgba(18, 81, 176, 0.8);
+/* The panel's pale border would ring the solid blue bubble */
+[data-theme="light"] .chat-msg-user {
+  --chat-border: transparent;
 }
 
 

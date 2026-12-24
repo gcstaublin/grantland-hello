@@ -2,8 +2,9 @@
  * Chat interface controller.
  * Manages the fake chat interaction, section visibility, and localStorage persistence.
  *
- * All copy and command words live in src/data/content.json:
- *   - New menu option:   add an entry to `sections` (with a `menuLabel`)
+ * Sections live in src/content/sections; chat copy and command words live in
+ * src/data/content.json:
+ *   - New menu option:   add an .mdx file to src/content/sections
  *   - New command alias: add a word to `chat.commands`
  *   - New command:       add it to `chat.commands`, then add a handler to `commandHandlers`
  */

@@ -1,13 +1,27 @@
 ---
+import { getCollection } from "astro:content";
 import "../styles/global.css";
 import content from "../data/content.json";
 import Header from "../components/Header.astro";
 import ContentSection from "../components/ContentSection.astro";
 import ChatPanel from "../components/ChatPanel.astro";
 
+const sections = (await getCollection("sections")).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+
+sections.forEach((section, i) => {
+  const previous = sections[i - 1];
+  if (previous?.data.order === section.data.order) {
+    throw new Error(
+      `${previous.id} and ${section.id} both have order: ${section.data.order}. Each section needs its own.`,
+    );
+  }
+});
+
 // The chat menu is built from the sections, in order, so it can't drift from them
-const menu = content.sections
-  .map((section, i) => `  ${i} — ${section.menuLabel}`)
+const menu = sections
+  .map((section, i) => `  ${i} — ${section.data.menuLabel}`)
   .join("\n");
 ---
 
@@ -52,8 +66,8 @@ const menu = content.sections
         <!-- Content Sections -->
         <!---------------------------------- -->
         {
-          content.sections.map((section, i) => (
-            <ContentSection section={section} menuNumber={i} isDefault={i === 0} />
+          sections.map((section, i) => (
+            <ContentSection entry={section} menuNumber={i} isDefault={i === 0} />
           ))
         }
 

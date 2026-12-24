@@ -35,6 +35,9 @@ let state = {
   history: [], // [{type, text, ts}]
 };
 
+const fadeOutTimers = new WeakMap(); // element -> timer that will hide it
+let jump; // AbortController for the latest scroll mode jump
+
 // ─── DOM refs ────────────────────────────────────────────────────────────────
 
 let $messages,
@@ -44,6 +47,7 @@ let $messages,
   $statusDot,
   $statusText,
   $mainContent,
+  $scrollBanner,
   $sections,
   $offlineSection,
   $headerLabel;
@@ -60,6 +64,7 @@ export function initChat() {
   $statusDot = document.getElementById("chat-status-dot");
   $statusText = document.getElementById("chat-status-text");
   $mainContent = document.getElementById("js-main__content");
+  $scrollBanner = document.querySelector(".scroll-mode__banner");
   $sections = [...document.querySelectorAll(".content-section")];
   $offlineSection = document.getElementById("offline-section");
   $headerLabel = document.getElementById("header-section-label");
@@ -177,16 +182,18 @@ function fadeIn(el, display = "block") {
 function fadeOut(el) {
   el.classList.add("is-leaving");
   el.classList.remove("is-visible");
-  setTimeout(() => {
+  const timer = setTimeout(() => {
     el.classList.remove("is-leaving");
     el.style.display = "none";
   }, LEAVE_MS);
+  fadeOutTimers.set(el, timer);
 }
 
 /** Show the sections that pass the test and hide the rest, without a fade. */
 function showSections(test) {
   $sections.forEach((s) => {
     const show = test(s);
+    clearTimeout(fadeOutTimers.get(s)); // or a fade in progress would hide it
     s.classList.toggle("is-visible", show);
     s.classList.remove("is-leaving");
     s.style.display = show ? "block" : "none";
@@ -219,29 +226,39 @@ function switchSection(newId) {
   saveState();
 }
 
-/** Scroll mode only: bring a section to the top of the content area. */
-async function scrollToSection(section) {
-  // Lazy images in or above the section shift the page as they load, so wait
-  // for them first
-  const upToHere = $sections.slice(0, $sections.indexOf(section) + 1);
-  const images = upToHere.flatMap((s) => [...s.querySelectorAll("img")]);
-  await Promise.all(
-    images.map((img) => {
+/** Scroll mode only: bring a section to the top, just below the banner. */
+function scrollToSection(section) {
+  const align = () => {
+    const { top } = section.getBoundingClientRect();
+    $mainContent.scrollTop += top - $scrollBanner.getBoundingClientRect().bottom;
+  };
+  align();
+
+  // Lazy images in or above the section shift it as they load, so line it up
+  // again after each one, until the visitor scrolls or goes elsewhere
+  cancelJump();
+  jump = new AbortController();
+  const { signal } = jump;
+  ["wheel", "touchmove", "pointerdown", "keydown"].forEach((type) =>
+    $mainContent.addEventListener(type, cancelJump, { signal, passive: true }),
+  );
+  $sections.slice(0, $sections.indexOf(section) + 1).forEach((s) =>
+    s.querySelectorAll("img").forEach((img) => {
+      img.addEventListener("load", align, { signal });
       img.loading = "eager";
-      return img.decode().catch(() => {}); // a broken image shouldn't stop it
     }),
   );
+}
 
-  // The visitor may have moved on while the images loaded
-  if (state.mode !== "scroll" || state.isOffline) return;
-  if (state.currentSection !== section.dataset.sectionId) return;
-  section.scrollIntoView();
+function cancelJump() {
+  jump?.abort();
 }
 
 // ─── Mode Switching ───────────────────────────────────────────────────────────
 
 /** Update the page to match state.mode. */
 function applyMode() {
+  cancelJump();
   const isScroll = state.mode === "scroll";
   showSections(
     (s) => isScroll || s.dataset.sectionId === state.currentSection,
@@ -286,6 +303,7 @@ function updateStatus() {
 }
 
 function triggerExit() {
+  cancelJump();
   state.isOffline = true;
   state.mode = "chat";
 

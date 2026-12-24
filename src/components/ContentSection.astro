@@ -1,34 +1,42 @@
 ---
-interface BodyItem {
-  type: "paragraph" | "pullquote" | "image";
-  text?: string;
-  src?: string;
-  alt?: string;
-  caption?: string;
+import { render, type CollectionEntry } from "astro:content";
+import Figure from "./Figure.astro";
+import Paragraph from "./Paragraph.astro";
+import PullQuote from "./PullQuote.astro";
+
+interface Props {
+  entry: CollectionEntry<"sections">;
+  menuNumber: number;
+  isDefault?: boolean;
 }
 
-const { section, menuNumber, isDefault = false } = Astro.props;
+const { entry, menuNumber, isDefault = false } = Astro.props;
+const section = entry.data;
+const { Content } = await render(entry);
+
+// What Markdown elements and custom tags in the articles turn into
+const components = { p: Paragraph, blockquote: PullQuote, Figure };
 ---
 
 <section
   class:list={["content-section", { "is-visible": isDefault }]}
-  data-section-id={section.id}
+  data-section-id={entry.id}
   data-keywords={[...section.keywords, menuNumber].join(",")}
   style={isDefault ? "" : "display: none;"}
 >
   <div class="hero-noise hero__noise">
     <div class="section-hero hero" aria-hidden="true">
       {
-        section.imgSrc && (
+        section.hero && (
           <figure class="hero__image-block">
             <img
-              src={section.imgSrc}
-              alt={section.imgAlt || ""}
+              src={section.hero.src}
+              alt={section.hero.alt}
               loading="lazy"
             />
-            {section.imgCaption && (
+            {section.hero.caption && (
               <figcaption class="hero__image-caption accent--small">
-                {section.imgCaption}
+                {section.hero.caption}
               </figcaption>
             )}
           </figure>
@@ -52,43 +60,18 @@ const { section, menuNumber, isDefault = false } = Astro.props;
       )
     }
 
-    {
-      section.body && (
-        <div class="section-body-content">
-          {section.body.map((item: BodyItem) => {
-            if (item.type === "pullquote") {
-              return (
-                <blockquote class="section-pullquote display--medium">
-                  {item.text}
-                </blockquote>
-              );
-            } else if (item.type === "image") {
-              return (
-                <figure class="section-image-block">
-                  <img src={item.src} alt={item.alt || ""} loading="lazy" />
-                  {item.caption && (
-                    <figcaption class="section-image-caption accent--small">
-                      {item.caption}
-                    </figcaption>
-                  )}
-                </figure>
-              );
-            } else {
-              return <p class="section-paragraph body--large">{item.text}</p>;
-            }
-          })}
-        </div>
-      )
-    }
+    <div class="section-body-content">
+      <Content components={components} />
+    </div>
 
     {
       section.misc && (
         <details class="misc">
           <summary class="misc__title accent--medium">
-            {section.miscTitle}
+            {section.misc.title}
           </summary>
           <ul class="misc__items">
-            {section.misc.map((item: string) => (
+            {section.misc.items.map((item) => (
               <li class="misc__item body--default">{item}</li>
             ))}
           </ul>
@@ -120,7 +103,7 @@ const { section, menuNumber, isDefault = false } = Astro.props;
     {
       section.tags && (
         <div class="section-tags section__tags">
-          {section.tags.map((tag: string) => (
+          {section.tags.map((tag) => (
             <span class="section-tag section__tag body--micro">{tag}</span>
           ))}
         </div>
@@ -282,6 +265,10 @@ const { section, menuNumber, isDefault = false } = Astro.props;
     margin: 28px 0;
     padding-block-end: 1.5rem;
     border-block-end: 1px solid var(--border-light);
+
+    & p {
+      margin-block: 0;
+    }
   }
 
   .section-image-block {

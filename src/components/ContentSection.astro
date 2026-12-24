@@ -6,11 +6,10 @@ import PullQuote from "./PullQuote.astro";
 
 interface Props {
   entry: CollectionEntry<"sections">;
-  menuNumber: number;
   isDefault?: boolean;
 }
 
-const { entry, menuNumber, isDefault = false } = Astro.props;
+const { entry, isDefault = false } = Astro.props;
 const section = entry.data;
 const { Content } = await render(entry);
 
@@ -21,7 +20,8 @@ const components = { p: Paragraph, blockquote: PullQuote, Figure };
 <section
   class:list={["content-section", { "is-visible": isDefault }]}
   data-section-id={entry.id}
-  data-keywords={[...section.keywords, menuNumber].join(",")}
+  data-menu-label={section.menuLabel.trim().toLowerCase()}
+  data-keywords={section.keywords.join(",")}
   style={isDefault ? "" : "display: none;"}
 >
   <div class="hero-noise hero__noise">

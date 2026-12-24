@@ -139,11 +139,18 @@ function handleInput() {
 // ─── Section Matching ────────────────────────────────────────────────────────
 
 function matchSection(input) {
-  // An exact menu number wins, so that "10" isn't caught by the keyword "0"
-  if (/^\d+$/.test(input) && $sections[input]) return $sections[input];
+  // The menu number on its own, then the menu label, then a keyword, then a
+  // menu number inside a phrase like "open 2"
+  if (/^\d+$/.test(input)) return $sections[Number(input)];
 
-  return $sections.find((section) =>
-    section.dataset.keywords.split(",").some((k) => input.includes(k.trim())),
+  return (
+    $sections.find((section) => section.dataset.menuLabel === input) ??
+    $sections.find((section) =>
+      section.dataset.keywords
+        .split(",")
+        .some((k) => k && input.includes(k)),
+    ) ??
+    $sections[input.match(/\b\d+\b/)?.[0]]
   );
 }
 
@@ -188,11 +195,20 @@ function showSections(test) {
 
 function switchSection(newId) {
   if (state.isOffline) return;
-  if (state.mode === "scroll") return;
-  if (state.currentSection === newId) return;
 
   const next = findSection(newId);
   if (!next) return;
+
+  // Every section is already showing in scroll mode, so go to this one
+  if (state.mode === "scroll") {
+    state.currentSection = newId;
+    updateHeaderLabel(newId);
+    saveState();
+    scrollToSection(next);
+    return;
+  }
+
+  if (state.currentSection === newId) return;
 
   const current = visibleSection();
   if (current) fadeOut(current);
@@ -201,6 +217,25 @@ function switchSection(newId) {
   state.currentSection = newId;
   updateHeaderLabel(newId);
   saveState();
+}
+
+/** Scroll mode only: bring a section to the top of the content area. */
+async function scrollToSection(section) {
+  // Lazy images in or above the section shift the page as they load, so wait
+  // for them first
+  const upToHere = $sections.slice(0, $sections.indexOf(section) + 1);
+  const images = upToHere.flatMap((s) => [...s.querySelectorAll("img")]);
+  await Promise.all(
+    images.map((img) => {
+      img.loading = "eager";
+      return img.decode().catch(() => {}); // a broken image shouldn't stop it
+    }),
+  );
+
+  // The visitor may have moved on while the images loaded
+  if (state.mode !== "scroll" || state.isOffline) return;
+  if (state.currentSection !== section.dataset.sectionId) return;
+  section.scrollIntoView();
 }
 
 // ─── Mode Switching ───────────────────────────────────────────────────────────
@@ -230,6 +265,7 @@ function triggerScrollMode() {
 function triggerChatMode() {
   state.mode = "chat";
   applyMode();
+  $mainContent.scrollTop = 0;
   reply(config.messages.chat);
   saveState();
 }
@@ -390,7 +426,8 @@ function loadState() {
     const modeData = localStorage.getItem(MODE_KEY);
 
     if (history) state.history = JSON.parse(history);
-    if (section) state.currentSection = section;
+    // The saved section may have been renamed or removed since
+    if (section && findSection(section)) state.currentSection = section;
     if (modeData) {
       const parsed = JSON.parse(modeData);
       state.mode = parsed.mode || "chat";

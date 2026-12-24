@@ -11,8 +11,8 @@ const sections = defineCollection({
     order: z.number(),
     // The section's name in the chat menu
     menuLabel: z.string(),
-    // Words that open the section when typed in the chat
-    keywords: z.array(z.string()),
+    // Words that open the section when typed in the chat, in any case
+    keywords: z.array(z.string().trim().min(1).toLowerCase()),
     label: z.string(),
     title: z.string(),
     lead: z.string().optional(),

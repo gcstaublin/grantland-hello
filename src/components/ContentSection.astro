@@ -25,7 +25,7 @@ const components = { p: Paragraph, blockquote: PullQuote, Figure };
   style={isDefault ? "" : "display: none;"}
 >
   <div class="hero-noise hero__noise">
-    <div class="section-hero hero" aria-hidden="true">
+    <div class="section-hero hero">
       {
         section.hero && (
           <figure class="hero__image-block">
@@ -87,6 +87,7 @@ const components = { p: Paragraph, blockquote: PullQuote, Figure };
               data-testid="embed-iframe"
               style="border-radius:12px"
               src={section.playlist.embed}
+              title="Spotify playlist"
               width="100%"
               height="152"
               frameBorder="0"

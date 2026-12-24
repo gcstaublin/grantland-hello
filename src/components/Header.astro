@@ -6,7 +6,7 @@ import DividerAccent from "./DividerAccent.astro";
 <header class="site-header">
   <div class="header-brand">
     <!-- <span class="arrow">←</span> -->
-    <span class="name">{meta.name}</span>
+    <h1 class="name">{meta.name}</h1>
     <span class="vol">
       <DividerAccent />
       {meta.vol}
@@ -15,7 +15,7 @@ import DividerAccent from "./DividerAccent.astro";
 
   <div class="header-section-label">
     <!-- <DividerAccent /> -->
-    <h3 id="header-section-label"></h3>
+    <p id="header-section-label"></p>
     <!-- <DividerAccent /> -->
   </div>
 
@@ -89,6 +89,8 @@ import DividerAccent from "./DividerAccent.astro";
   } */
 
   .header-brand .name {
+    margin: 0;
+    font: inherit;
     color: var(--text);
   }
 
@@ -111,11 +113,11 @@ import DividerAccent from "./DividerAccent.astro";
     text-align: center;
     transition: opacity 0.3s ease;
 
-    & h3 {
+    & p {
       margin-block-start: 0;
-      font-size: inherit;
-      font-weight: inherit;
+      line-height: 1.1;
       letter-spacing: 0.2em;
+      text-wrap: balance;
     }
   }
 

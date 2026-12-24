@@ -78,6 +78,7 @@ export function initChat() {
     updateClearBtn();
   } else {
     // Fresh start
+    updateHeaderLabel(state.currentSection);
     reply(config.messages.welcome);
   }
 

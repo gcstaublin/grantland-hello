@@ -45,7 +45,7 @@ Add an `.mdx` file to `src/content/sections/`. The chat menu picks it up automat
 ---
 order: 60
 menuLabel: MY NEW STORY
-keywords: [story, new]
+keywords: [lighthouse, road trip]
 label: // A NEW STORY //
 title: The title of the story
 lead: One sentence to draw people in
@@ -65,8 +65,9 @@ Paragraphs are plain Markdown.
 
 - **`order`** sets the position in the menu, lowest first, and each article needs its own. Counting in tens leaves room to add one in between. The menu numbers themselves are worked out for you, starting at 0.
 - **`menuLabel`** is the text in the chat menu. Visitors can type it, its number or any of the `keywords` to open the article.
+- **`keywords`** also match inside longer words: `tech` catches "technology", but `art` would catch "party". Avoid short, common ones.
 - **`label`** shows in the site header while the article is open.
-- **Images** go in `public/`. Every image needs `alt` text; use `alt=""` if it's only decorative.
+- **Images** go in `public/`. Every image needs `alt` text. If one is only decorative, leave it empty: `alt: ""` for the `hero`, or `alt=""` in a `<Figure>`.
 - **Optional fields** are `lead`, `hero`, `tags`, `misc` (a fold-out list) and `playlist` (a Spotify embed). For examples of the last two, see `first-design-job.mdx` and `landing.mdx`.
 - **`{` and `<`** are code in MDX. To show one in your text, put a backslash before it.
 

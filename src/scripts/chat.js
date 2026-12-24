@@ -89,6 +89,8 @@ export function initChat() {
 
   $clearBtn.addEventListener("click", clearHistory);
 
+  $mainContent.addEventListener("scroll", followScroll, { passive: true });
+
   $offlineSection
     .querySelector(".offline-cta")
     .addEventListener("click", triggerRestart);
@@ -266,6 +268,9 @@ function applyMode() {
   );
   $mainContent.classList.toggle("scroll-mode", isScroll);
   updateModeBadge();
+
+  if (isScroll) followScroll();
+  else updateHeaderLabel(state.currentSection);
 }
 
 function updateModeBadge() {
@@ -406,6 +411,21 @@ function updateHeaderLabel(sectionId) {
   $headerLabel.textContent = label ? label.textContent : "";
 }
 
+/**
+ * In scroll mode, the section in the middle of the view is the current one: the
+ * header shows its label, and CHAT opens it.
+ */
+function followScroll() {
+  if (state.mode !== "scroll") return;
+  const { top, height } = $mainContent.getBoundingClientRect();
+  const middle = top + height / 2;
+  const section =
+    $sections.findLast((s) => s.getBoundingClientRect().top <= middle) ??
+    $sections[0];
+  state.currentSection = section.dataset.sectionId;
+  updateHeaderLabel(state.currentSection);
+}
+
 // ─── Clear History ────────────────────────────────────────────────────────────
 
 function clearHistory() {
@@ -472,7 +492,6 @@ function restoreView() {
   }
 
   applyMode();
-  if (state.mode === "chat") updateHeaderLabel(state.currentSection);
 }
 
 // ─── Utilities ────────────────────────────────────────────────────────────────

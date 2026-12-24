@@ -231,9 +231,9 @@ function switchSection(newId) {
 
 /** Scroll mode only: bring a section to the top, just below the banner. */
 function scrollToSection(section) {
+  // Offsets, unlike getBoundingClientRect(), ignore the section's slide-in
   const align = () => {
-    const { top } = section.getBoundingClientRect();
-    $mainContent.scrollTop += top - $scrollBanner.getBoundingClientRect().bottom;
+    $mainContent.scrollTop = section.offsetTop - $scrollBanner.offsetHeight;
   };
   align();
 
@@ -278,11 +278,11 @@ function updateModeBadge() {
 }
 
 function triggerScrollMode() {
+  const reading = state.currentSection; // applyMode() can change it
   state.mode = "scroll";
   applyMode();
-  $mainContent.scrollTop = 0;
+  switchSection(reading); // start at the same article; also saves the state
   reply(config.messages.scroll);
-  saveState();
 }
 
 function triggerChatMode() {

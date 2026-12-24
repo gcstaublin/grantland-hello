@@ -245,7 +245,8 @@ const components = { p: Paragraph, blockquote: PullQuote, Figure };
     margin-block: 0;
     text-wrap: pretty;
 
-    &:first-of-type:not(.section-pullquote *):first-letter {
+    /* Direct children only, so quotes and list items don't get a drop cap */
+    .section-body-content > &:first-of-type:first-letter {
       initial-letter: 2;
       color: var(--text-warning);
       margin-inline-end: 0.25em;
@@ -272,6 +273,10 @@ const components = { p: Paragraph, blockquote: PullQuote, Figure };
       font: inherit;
       color: inherit;
       text-wrap: inherit;
+    }
+
+    & p + p {
+      margin-block-start: 1rem;
     }
   }
 

@@ -10,6 +10,15 @@ const sections = (await getCollection("sections")).sort(
   (a, b) => a.data.order - b.data.order,
 );
 
+sections.forEach((section, i) => {
+  const previous = sections[i - 1];
+  if (previous?.data.order === section.data.order) {
+    throw new Error(
+      `${previous.id} and ${section.id} both have order: ${section.data.order}. Each section needs its own.`,
+    );
+  }
+});
+
 // The chat menu is built from the sections, in order, so it can't drift from them
 const menu = sections
   .map((section, i) => `  ${i} — ${section.data.menuLabel}`)

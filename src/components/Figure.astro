@@ -1,11 +1,18 @@
 ---
 interface Props {
   src: string;
-  alt?: string;
+  alt: string;
   caption?: string;
 }
 
-const { src, alt = "", caption } = Astro.props;
+const { src, alt, caption } = Astro.props;
+
+// MDX doesn't type-check props, so check here
+if (alt === undefined) {
+  throw new Error(
+    `<Figure src="${src}"> needs alt text. Use alt="" if it's decorative.`,
+  );
+}
 ---
 
 <figure class="section-image-block">

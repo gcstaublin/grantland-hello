@@ -269,8 +269,8 @@ function applyMode() {
   $mainContent.classList.toggle("scroll-mode", isScroll);
   updateModeBadge();
 
-  if (isScroll) followScroll();
-  else updateHeaderLabel(state.currentSection);
+  updateHeaderLabel(state.currentSection);
+  if (isScroll) scrollToSection(findSection(state.currentSection));
 }
 
 function updateModeBadge() {
@@ -278,11 +278,10 @@ function updateModeBadge() {
 }
 
 function triggerScrollMode() {
-  const reading = state.currentSection; // applyMode() can change it
   state.mode = "scroll";
   applyMode();
-  switchSection(reading); // start at the same article; also saves the state
   reply(config.messages.scroll);
+  saveState();
 }
 
 function triggerChatMode() {
@@ -413,7 +412,7 @@ function updateHeaderLabel(sectionId) {
 
 /**
  * In scroll mode, the section in the middle of the view is the current one: the
- * header shows its label, and CHAT opens it.
+ * header shows its label, CHAT opens it, and a reload comes back to it.
  */
 function followScroll() {
   if (state.mode !== "scroll") return;
@@ -422,8 +421,12 @@ function followScroll() {
   const section =
     $sections.findLast((s) => s.getBoundingClientRect().top <= middle) ??
     $sections[0];
-  state.currentSection = section.dataset.sectionId;
-  updateHeaderLabel(state.currentSection);
+  const { sectionId } = section.dataset;
+  if (sectionId === state.currentSection) return;
+
+  state.currentSection = sectionId;
+  updateHeaderLabel(sectionId);
+  saveState();
 }
 
 // ─── Clear History ────────────────────────────────────────────────────────────

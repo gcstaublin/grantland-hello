@@ -245,7 +245,7 @@ const components = { p: Paragraph, blockquote: PullQuote, Figure };
     margin-block: 0;
     text-wrap: pretty;
 
-    &:first-of-type:first-letter {
+    &:first-of-type:not(.section-pullquote *):first-letter {
       initial-letter: 2;
       color: var(--text-warning);
       margin-inline-end: 0.25em;
@@ -266,8 +266,12 @@ const components = { p: Paragraph, blockquote: PullQuote, Figure };
     padding-block-end: 1.5rem;
     border-block-end: 1px solid var(--border-light);
 
+    /* Use the quote's own text styles, not the article paragraph's */
     & p {
       margin-block: 0;
+      font: inherit;
+      color: inherit;
+      text-wrap: inherit;
     }
   }
 

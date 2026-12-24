@@ -1,12 +1,6 @@
 ---
 // Used for every `>` quote in an article. Markdown wraps the quote's text in a
-// paragraph, so drop the article paragraph classes and let the quote style it.
-const html = (await Astro.slots.render("default")).replaceAll(
-  '<p class="section-paragraph body--large">',
-  "<p>",
-);
+// paragraph; `.section-pullquote p` in ContentSection undoes its article styles.
 ---
 
-<blockquote class="section-pullquote display--medium">
-  <Fragment set:html={html} />
-</blockquote>
+<blockquote class="section-pullquote display--medium"><slot /></blockquote>

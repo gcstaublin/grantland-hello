@@ -141,7 +141,7 @@ function handleInput() {
 function matchSection(input) {
   // The menu number on its own, then the menu label, then a keyword, then a
   // menu number inside a phrase like "open 2"
-  if (/^\d+$/.test(input)) return $sections[Number(input)];
+  if (/^\d+$/.test(input) && $sections[input]) return $sections[input];
 
   return (
     $sections.find((section) => section.dataset.menuLabel === input) ??

@@ -35,6 +35,9 @@ let state = {
   history: [], // [{type, text, ts}]
 };
 
+const fadeOutTimers = new WeakMap(); // element -> timer that will hide it
+let jump; // AbortController for the latest scroll mode jump
+
 // ─── DOM refs ────────────────────────────────────────────────────────────────
 
 let $messages,
@@ -44,6 +47,7 @@ let $messages,
   $statusDot,
   $statusText,
   $mainContent,
+  $scrollBanner,
   $sections,
   $offlineSection,
   $headerLabel;
@@ -60,6 +64,7 @@ export function initChat() {
   $statusDot = document.getElementById("chat-status-dot");
   $statusText = document.getElementById("chat-status-text");
   $mainContent = document.getElementById("js-main__content");
+  $scrollBanner = document.querySelector(".scroll-mode__banner");
   $sections = [...document.querySelectorAll(".content-section")];
   $offlineSection = document.getElementById("offline-section");
   $headerLabel = document.getElementById("header-section-label");
@@ -139,11 +144,18 @@ function handleInput() {
 // ─── Section Matching ────────────────────────────────────────────────────────
 
 function matchSection(input) {
-  // An exact menu number wins, so that "10" isn't caught by the keyword "0"
+  // The menu number on its own, then the menu label, then a keyword, then a
+  // menu number inside a phrase like "open 2"
   if (/^\d+$/.test(input) && $sections[input]) return $sections[input];
 
-  return $sections.find((section) =>
-    section.dataset.keywords.split(",").some((k) => input.includes(k.trim())),
+  return (
+    $sections.find((section) => section.dataset.menuLabel === input) ??
+    $sections.find((section) =>
+      section.dataset.keywords
+        .split(",")
+        .some((k) => k && input.includes(k)),
+    ) ??
+    $sections[input.match(/\b\d+\b/)?.[0]]
   );
 }
 
@@ -170,16 +182,18 @@ function fadeIn(el, display = "block") {
 function fadeOut(el) {
   el.classList.add("is-leaving");
   el.classList.remove("is-visible");
-  setTimeout(() => {
+  const timer = setTimeout(() => {
     el.classList.remove("is-leaving");
     el.style.display = "none";
   }, LEAVE_MS);
+  fadeOutTimers.set(el, timer);
 }
 
 /** Show the sections that pass the test and hide the rest, without a fade. */
 function showSections(test) {
   $sections.forEach((s) => {
     const show = test(s);
+    clearTimeout(fadeOutTimers.get(s)); // or a fade in progress would hide it
     s.classList.toggle("is-visible", show);
     s.classList.remove("is-leaving");
     s.style.display = show ? "block" : "none";
@@ -188,11 +202,20 @@ function showSections(test) {
 
 function switchSection(newId) {
   if (state.isOffline) return;
-  if (state.mode === "scroll") return;
-  if (state.currentSection === newId) return;
 
   const next = findSection(newId);
   if (!next) return;
+
+  // Every section is already showing in scroll mode, so go to this one
+  if (state.mode === "scroll") {
+    state.currentSection = newId;
+    updateHeaderLabel(newId);
+    saveState();
+    scrollToSection(next);
+    return;
+  }
+
+  if (state.currentSection === newId) return;
 
   const current = visibleSection();
   if (current) fadeOut(current);
@@ -203,10 +226,39 @@ function switchSection(newId) {
   saveState();
 }
 
+/** Scroll mode only: bring a section to the top, just below the banner. */
+function scrollToSection(section) {
+  const align = () => {
+    const { top } = section.getBoundingClientRect();
+    $mainContent.scrollTop += top - $scrollBanner.getBoundingClientRect().bottom;
+  };
+  align();
+
+  // Lazy images in or above the section shift it as they load, so line it up
+  // again after each one, until the visitor scrolls or goes elsewhere
+  cancelJump();
+  jump = new AbortController();
+  const { signal } = jump;
+  ["wheel", "touchmove", "pointerdown", "keydown"].forEach((type) =>
+    $mainContent.addEventListener(type, cancelJump, { signal, passive: true }),
+  );
+  $sections.slice(0, $sections.indexOf(section) + 1).forEach((s) =>
+    s.querySelectorAll("img").forEach((img) => {
+      img.addEventListener("load", align, { signal });
+      img.loading = "eager";
+    }),
+  );
+}
+
+function cancelJump() {
+  jump?.abort();
+}
+
 // ─── Mode Switching ───────────────────────────────────────────────────────────
 
 /** Update the page to match state.mode. */
 function applyMode() {
+  cancelJump();
   const isScroll = state.mode === "scroll";
   showSections(
     (s) => isScroll || s.dataset.sectionId === state.currentSection,
@@ -230,6 +282,7 @@ function triggerScrollMode() {
 function triggerChatMode() {
   state.mode = "chat";
   applyMode();
+  $mainContent.scrollTop = 0;
   reply(config.messages.chat);
   saveState();
 }
@@ -250,6 +303,7 @@ function updateStatus() {
 }
 
 function triggerExit() {
+  cancelJump();
   state.isOffline = true;
   state.mode = "chat";
 
@@ -390,7 +444,8 @@ function loadState() {
     const modeData = localStorage.getItem(MODE_KEY);
 
     if (history) state.history = JSON.parse(history);
-    if (section) state.currentSection = section;
+    // The saved section may have been renamed or removed since
+    if (section && findSection(section)) state.currentSection = section;
     if (modeData) {
       const parsed = JSON.parse(modeData);
       state.mode = parsed.mode || "chat";

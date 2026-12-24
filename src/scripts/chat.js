@@ -410,7 +410,10 @@ function updateHeaderLabel(sectionId) {
   $headerLabel.textContent = label ? label.textContent : "";
 }
 
-/** In scroll mode, label the header with the section in the middle of the view. */
+/**
+ * In scroll mode, the section in the middle of the view is the current one: the
+ * header shows its label, and CHAT opens it.
+ */
 function followScroll() {
   if (state.mode !== "scroll") return;
   const { top, height } = $mainContent.getBoundingClientRect();
@@ -418,7 +421,8 @@ function followScroll() {
   const section =
     $sections.findLast((s) => s.getBoundingClientRect().top <= middle) ??
     $sections[0];
-  updateHeaderLabel(section.dataset.sectionId);
+  state.currentSection = section.dataset.sectionId;
+  updateHeaderLabel(state.currentSection);
 }
 
 // ─── Clear History ────────────────────────────────────────────────────────────

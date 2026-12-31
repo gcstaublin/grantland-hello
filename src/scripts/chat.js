@@ -192,12 +192,18 @@ function initDrawer() {
   });
 
   // On-screen keyboards cover the page without resizing it, so lift the drawer
+  let lastCovered = 0;
   const liftDrawer = () => {
     const { offsetTop, height, scale } = window.visualViewport;
     if (scale > 1.01) return; // pinch zoom, not a keyboard
-    const covered =
-      $page.getBoundingClientRect().bottom - (offsetTop + height);
-    $page.style.setProperty("--keyboard-h", `${Math.max(0, covered)}px`);
+    const covered = Math.max(
+      0,
+      Math.round($page.getBoundingClientRect().bottom - (offsetTop + height)),
+    );
+    // Also runs as the page shifts, which mustn't move the messages
+    if (covered === lastCovered) return;
+    lastCovered = covered;
+    $page.style.setProperty("--keyboard-h", `${covered}px`);
     if (covered > 0) scrollMessages();
   };
   window.visualViewport?.addEventListener("resize", liftDrawer);
@@ -317,6 +323,8 @@ function switchSection(newId) {
 
 /** Scroll mode only: bring a section to the top, just below the banner. */
 function scrollToSection(section) {
+  place = 0; // may be left over from an earlier visit to scroll mode
+
   // Offsets, unlike getBoundingClientRect(), ignore the section's slide-in
   const align = () => {
     $mainContent.scrollTop = section.offsetTop - $scrollBanner.offsetHeight;
@@ -544,9 +552,15 @@ function showTyping(callback) {
   }, 700);
 }
 
+/** Show the latest message: its end, or its start if the drawer can't fit it. */
 function scrollMessages() {
   requestAnimationFrame(() => {
-    $messages.scrollTop = $messages.scrollHeight;
+    const latest = $messages.lastElementChild;
+    const tooTall = latest?.offsetHeight > $messages.clientHeight;
+    $messages.scrollTop =
+      smallScreen.matches && tooTall
+        ? latest.offsetTop - $messages.offsetTop - 16 // the panel's padding
+        : $messages.scrollHeight;
   });
 }
 

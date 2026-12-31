@@ -96,8 +96,6 @@
   --line-height-caption: 1.3;
 
   --font-mono: 'IBM Plex Mono', 'Courier New', monospace;
-  --font-serif: 'IBM Plex Serif', Georgia, 'Times New Roman', serif;
-  --font-condensed: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   --font-sans: "Work Sans", sans-serif;
   --font-accent: "Space Grotesk", sans-serif;
 }

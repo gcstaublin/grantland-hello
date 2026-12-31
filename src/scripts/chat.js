@@ -7,6 +7,10 @@
  *   - New menu option:   add an .mdx file to src/content/sections
  *   - New command alias: add a word to `chat.commands`
  *   - New command:       add it to `chat.commands`, then add a handler to `commandHandlers`
+ *
+ * To find elements, use an ID or a class starting with `js-`, not a style class.
+ * Style classes can then be renamed freely, unless they appear in this file: state
+ * classes like `is-open`, and those on the messages it creates. Rename those here too.
  */
 
 const STORAGE_KEY = "chat_history";
@@ -66,7 +70,7 @@ let $page,
 // ─── Init ────────────────────────────────────────────────────────────────────
 
 export function initChat() {
-  $page = document.querySelector(".l-page");
+  $page = document.querySelector(".js-l-page");
   $panel = document.getElementById("chat-panel");
   $openBtn = document.getElementById("chat-open-btn");
   $barText = document.getElementById("chat-bar-text");
@@ -80,8 +84,8 @@ export function initChat() {
   $statusDot = document.getElementById("chat-status-dot");
   $statusText = document.getElementById("chat-status-text");
   $mainContent = document.getElementById("js-main__content");
-  $scrollBanner = document.querySelector(".scroll-mode__banner");
-  $sections = [...document.querySelectorAll(".content-section")];
+  $scrollBanner = document.querySelector(".js-scroll-mode__banner");
+  $sections = [...document.querySelectorAll(".js-content-section")];
   $offlineSection = document.getElementById("offline-section");
   $headerLabel = document.getElementById("header-section-label");
 
@@ -113,7 +117,7 @@ export function initChat() {
   $mainContent.addEventListener("scroll", followScroll, { passive: true });
 
   $offlineSection
-    .querySelector(".offline-cta")
+    .querySelector(".js-offline-cta")
     .addEventListener("click", triggerRestart);
 }
 
@@ -187,7 +191,7 @@ function initDrawer() {
     setDrawer(drawerOpen);
     // Menu items are buttons on small screens and plain text on large ones
     $messages
-      .querySelectorAll(".chat-menu-item")
+      .querySelectorAll(".js-chat-menu-item")
       .forEach((el) => el.replaceWith(createMenuItem(el.textContent)));
   });
 
@@ -520,13 +524,13 @@ function menuLabel(line) {
 
 function createMenuItem(line) {
   const item = document.createElement(smallScreen.matches ? "button" : "span");
-  item.className = "chat-menu-item";
+  item.className = "chat-menu-item js-chat-menu-item";
   item.textContent = line;
   if (smallScreen.matches) {
     item.type = "button";
     item.addEventListener("click", () => {
       // One at a time: ignore taps while the last choice is still opening
-      if ($messages.querySelector(".typing-indicator")) return;
+      if ($messages.querySelector(".js-typing-indicator")) return;
       submit(menuLabel(line));
     });
   }
@@ -535,7 +539,8 @@ function createMenuItem(line) {
 
 function showTyping(callback) {
   const indicator = document.createElement("div");
-  indicator.className = "chat-msg chat-msg-system typing-indicator";
+  indicator.className =
+    "chat-msg chat-msg-system typing-indicator js-typing-indicator";
   indicator.innerHTML = `
     <div class="chat-msg-bubble">
       <span class="typing-dot"></span>
@@ -568,7 +573,9 @@ function scrollMessages() {
 
 function updateHeaderLabel(sectionId) {
   if (!$headerLabel) return;
-  const label = findSection(sectionId)?.querySelector(".section-label");
+  const label = findSection(sectionId)?.querySelector(
+    ".js-section-label",
+  );
   $headerLabel.textContent = label ? label.textContent : "";
 }
 

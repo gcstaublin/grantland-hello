@@ -18,7 +18,10 @@ const components = { p: Paragraph, blockquote: PullQuote, Figure };
 ---
 
 <section
-  class:list={["content-section", { "is-visible": isDefault }]}
+  class:list={[
+    "content-section js-content-section",
+    { "is-visible": isDefault },
+  ]}
   data-section-id={entry.id}
   data-menu-label={section.menuLabel.trim().toLowerCase()}
   data-keywords={section.keywords.join(",")}
@@ -43,7 +46,7 @@ const components = { p: Paragraph, blockquote: PullQuote, Figure };
         )
       }
       <div class="hero__type-block">
-        <h4 class="section-label accent--micro">
+        <h4 class="section-label accent--micro js-section-label">
           {section.label}
         </h4>
         <h2 class="section-title section__title display--large">

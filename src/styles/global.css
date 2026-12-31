@@ -135,7 +135,7 @@
   font-weight: var(--font-weight-200);
   line-height: var(--line-height-tight);
   font-optical-sizing: auto;
-  font-style: oblique;
+  font-style: normal;
   color: var(--text);
 }
 
@@ -261,6 +261,13 @@
   font-family: var(--font-mono);
   font-size: var(--body-size-300);
   font-weight: var(--font-weight-300);
+}
+
+/* Style Classes
+// -------------------------------------------- */
+/* Add to any size class above. Keep these last, so they win. */
+.text--oblique {
+  font-style: oblique;
 }
 
 

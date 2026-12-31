@@ -8,8 +8,9 @@
  *   - New command alias: add a word to `chat.commands`
  *   - New command:       add it to `chat.commands`, then add a handler to `commandHandlers`
  *
- * To find elements, use an ID or a class starting with `js-`. Those are only for
- * scripts, so style classes can be renamed without breaking the chat.
+ * To find elements, use an ID or a class starting with `js-`, not a style class.
+ * Style classes can then be renamed freely, unless they appear in this file: state
+ * classes like `is-open`, and those on the messages it creates. Rename those here too.
  */
 
 const STORAGE_KEY = "chat_history";

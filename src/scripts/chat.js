@@ -489,7 +489,7 @@ function renderMessage({ type, text, ts }) {
   msg.className = `chat-msg chat-msg-${type}`;
 
   const bubble = document.createElement("div");
-  bubble.className = "chat-msg-bubble mono--medium";
+  bubble.className = `chat-msg-bubble ${type === "user" ? "body--small" : "mono--medium"}`;
   if (type === "system") {
     // Each line keeps its line break, so the text reads the same either way
     const lines = text.match(/.*\n|.+$/g) ?? [];

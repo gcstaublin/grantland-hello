@@ -323,10 +323,21 @@ const components = { p: Paragraph, blockquote: PullQuote, Figure };
   .section-image-caption {
     font-size: 90%;
     font-weight: 300;
+
+    /* End level with the photo, so it can't cover the next column's text */
+    @media (width < 900px) {
+      max-width: calc(100% - var(--caption-position-left));
+    }
   }
 
   .hero__image-caption {
     max-width: 50ch;
+
+    /* The caption is shifted right, so stop it running off the screen */
+    @media (width < 900px) {
+      --caption-position-left: var(--section-space-inline);
+      max-width: min(50ch, 100% - var(--caption-position-left));
+    }
   }
 
   /* Section: Tags

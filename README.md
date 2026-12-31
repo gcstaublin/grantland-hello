@@ -81,6 +81,12 @@ The wording is in `src/data/content.json`, under `chat`. In the messages, `{menu
 
 To give a command another name, add the word to `chat.commands`. A completely new command also needs a handler in `src/scripts/chat.js`.
 
+## Small screens
+
+Below 900px wide, the chat becomes a drawer that slides up over the article and closes to a bar at the bottom. The articles in the chat menu can be tapped as well as typed.
+
+That width is set in the media queries in `global.css` and the components, and in `smallScreen` in `chat.js`. Change them together.
+
 ## Deploy
 
 Merging to `main` publishes the site to GitHub Pages, using the workflow in `.github/workflows/`. Make changes on a branch and open a pull request.

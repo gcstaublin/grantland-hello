@@ -13,6 +13,20 @@ const config = {
 };
 ---
 
+{/* Small screens only: the bar the chat closes to */}
+<button
+  type="button"
+  class="chat-bar mono--medium"
+  id="chat-open-btn"
+  aria-controls="chat-panel"
+  aria-expanded="false"
+>
+  <span id="chat-bar-text">{chat.placeholder}</span>
+  <svg class="chat-chevron" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M3 10.5 8 5.5l5 5"></path>
+  </svg>
+</button>
+
 <aside
   class="chat-panel"
   id="chat-panel"
@@ -25,6 +39,16 @@ const config = {
       <span class="chat-status-dot active" id="chat-status-dot"></span>
       <span id="chat-status-text">{chat.statusLabel}</span>
     </div>
+    <button
+      type="button"
+      class="chat-close-btn"
+      id="chat-close-btn"
+      aria-label="Close chat"
+    >
+      <svg class="chat-chevron" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="m3 5.5 5 5 5-5"></path>
+      </svg>
+    </button>
   </div>
 
   <div class="chat-messages" id="chat-messages" role="log" aria-live="polite">
@@ -368,5 +392,133 @@ const config = {
     border: 1px solid var(--chat-border);
     padding: 2px 6px;
     margin-left: auto;
+  }
+
+  /* Chat Drawer
+  // -------------------------------------------- */
+  .chat-bar,
+  .chat-close-btn {
+    display: none;
+  }
+
+  /* Small screens: the chat slides up over the article, and closes to a bar.
+     Keep this width in step with `smallScreen` in chat.js. */
+  @media (width < 900px) {
+    .chat-bar {
+      grid-area: bar;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      background: var(--chat-bg);
+      border: none;
+      border-top: 1px solid var(--border-light);
+      color: var(--text-dim);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .chat-chevron {
+      display: block;
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+    }
+
+    .chat-panel {
+      /* --keyboard-h is set by chat.js while an on-screen keyboard is up */
+      position: absolute;
+      inset: auto 0 var(--keyboard-h, 0px);
+      z-index: 11;
+      height: max(60%, min(26rem, 100% - var(--header-h)));
+      max-height: calc(100% - var(--keyboard-h, 0px));
+      border-left: none;
+      border-top: 1px solid var(--border-light);
+      visibility: hidden;
+      transform: translateY(100%);
+    }
+
+    /* Only once opened or closed, so it doesn't slide when the layout changes */
+    .chat-panel.is-sliding {
+      transition:
+        transform 0.3s ease,
+        visibility 0.3s;
+    }
+
+    .chat-panel.is-open {
+      visibility: visible;
+      transform: none;
+    }
+
+    /* Visible at once, so the close button can take focus */
+    .chat-panel.is-sliding.is-open {
+      transition: transform 0.3s ease;
+    }
+
+    .chat-header {
+      position: relative;
+      padding-inline-end: 64px;
+    }
+
+    .chat-close-btn {
+      position: absolute;
+      inset: 0 0 0 auto;
+      display: grid;
+      place-items: center;
+      width: 56px;
+      padding: 0;
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+
+    .chat-bar:focus-visible,
+    .chat-close-btn:focus-visible {
+      outline: 2px solid var(--text-utility);
+      outline-offset: -4px;
+    }
+
+    .chat-messages {
+      overscroll-behavior: contain;
+    }
+
+    /* iOS zooms the page in on any input with text smaller than 16px */
+    .chat-input {
+      min-width: 0;
+      font-size: 16px;
+    }
+
+    button.chat-menu-item {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      margin-block-start: 6px;
+      padding: 8px 12px;
+      background: transparent;
+      border: 1px solid var(--chat-control-border);
+      color: var(--text);
+      text-align: left;
+      white-space: pre-line;
+      cursor: pointer;
+    }
+
+    button.chat-menu-item:active {
+      border-color: var(--text-utility);
+    }
+
+    button.chat-menu-item:focus-visible {
+      outline: 2px solid var(--text-utility);
+      outline-offset: 1px;
+    }
+  }
+
+  @media (width < 900px) and (prefers-reduced-motion: reduce) {
+    .chat-panel.is-sliding,
+    .chat-panel.is-sliding.is-open {
+      transition: none;
+    }
   }
 </style>

@@ -16,6 +16,10 @@ const MODE_KEY = "chat_mode";
 const LEAVE_MS = 280; // how long a section takes to fade out
 const ENTER_DELAY_MS = 200; // wait before fading in its replacement
 
+// Below this width the chat is a drawer. Keep in step with the media queries in
+// global.css and the components.
+const smallScreen = window.matchMedia("(width < 900px)");
+
 // Commands available while online. `restart` is handled separately, as it only
 // applies while offline.
 const commandHandlers = {
@@ -37,10 +41,17 @@ let state = {
 
 const fadeOutTimers = new WeakMap(); // element -> timer that will hide it
 let jump; // AbortController for the latest scroll mode jump
+let drawerOpen = false; // only has an effect on small screens
+let place = 0; // scroll mode: how far through the current section, 0 to 1
 
 // ─── DOM refs ────────────────────────────────────────────────────────────────
 
-let $messages,
+let $page,
+  $panel,
+  $openBtn,
+  $barText,
+  $closeBtn,
+  $messages,
   $input,
   $clearBtn,
   $modeBadge,
@@ -55,7 +66,12 @@ let $messages,
 // ─── Init ────────────────────────────────────────────────────────────────────
 
 export function initChat() {
-  config = JSON.parse(document.getElementById("chat-panel").dataset.config);
+  $page = document.querySelector(".l-page");
+  $panel = document.getElementById("chat-panel");
+  $openBtn = document.getElementById("chat-open-btn");
+  $barText = document.getElementById("chat-bar-text");
+  $closeBtn = document.getElementById("chat-close-btn");
+  config = JSON.parse($panel.dataset.config);
 
   $messages = document.getElementById("chat-messages");
   $input = document.getElementById("chat-input");
@@ -82,6 +98,11 @@ export function initChat() {
     reply(config.messages.welcome);
   }
 
+  // Open on arrival, but out of the way for visitors who come back mid-article
+  setDrawer(!state.history.some(({ type }) => type === "user"));
+  initDrawer();
+  keepPlaceOnResize();
+
   document.getElementById("chat-form").addEventListener("submit", (e) => {
     e.preventDefault();
     handleInput();
@@ -102,8 +123,13 @@ function handleInput() {
   const raw = $input.value.trim();
   if (!raw) return;
 
-  const input = raw.toLowerCase();
   $input.value = "";
+  submit(raw);
+}
+
+/** Act on something the visitor typed, or on the menu item they tapped. */
+function submit(raw) {
+  const input = raw.toLowerCase();
 
   addMessage("user", raw);
 
@@ -134,7 +160,10 @@ function handleInput() {
         `${config.messages.accessing} ${sectionId.toUpperCase()}...`,
         false,
       );
-      setTimeout(() => switchSection(sectionId), 150);
+      setTimeout(() => {
+        switchSection(sectionId);
+        setDrawer(false);
+      }, 150);
     });
     return;
   }
@@ -142,6 +171,63 @@ function handleInput() {
   // Unknown
   reply(config.messages.unknown, 400);
   reply(config.messages.options, 1000);
+}
+
+// ─── Drawer (small screens) ──────────────────────────────────────────────────
+
+function initDrawer() {
+  $openBtn.addEventListener("click", () => setDrawer(true));
+  $closeBtn.addEventListener("click", () => setDrawer(false));
+  $panel.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setDrawer(false);
+  });
+
+  smallScreen.addEventListener("change", () => {
+    $panel.classList.remove("is-sliding");
+    setDrawer(drawerOpen);
+    // Menu items are buttons on small screens and plain text on large ones
+    $messages
+      .querySelectorAll(".chat-menu-item")
+      .forEach((el) => el.replaceWith(createMenuItem(el.textContent)));
+  });
+
+  // On-screen keyboards cover the page without resizing it, so lift the drawer
+  const liftDrawer = () => {
+    const { offsetTop, height, scale } = window.visualViewport;
+    if (scale > 1.01) return; // pinch zoom, not a keyboard
+    const covered =
+      $page.getBoundingClientRect().bottom - (offsetTop + height);
+    $page.style.setProperty("--keyboard-h", `${Math.max(0, covered)}px`);
+    if (covered > 0) scrollMessages();
+  };
+  window.visualViewport?.addEventListener("resize", liftDrawer);
+  window.visualViewport?.addEventListener("scroll", liftDrawer);
+}
+
+function setDrawer(open) {
+  // Checked first, as making something inert takes its focus away
+  const panelHadFocus = $panel.contains(document.activeElement);
+  const barHadFocus = document.activeElement === $openBtn;
+  const wasOpen = drawerOpen;
+  drawerOpen = open;
+  if (smallScreen.matches && open !== wasOpen) {
+    $panel.classList.add("is-sliding");
+  }
+  $panel.classList.toggle("is-open", open);
+  $openBtn.setAttribute("aria-expanded", open);
+  // Keep keyboards and screen readers out of whichever part is hidden
+  $panel.inert = smallScreen.matches && !open;
+  $openBtn.inert = open;
+
+  if (!smallScreen.matches || open === wasOpen) return;
+  if (open) {
+    scrollMessages();
+    // Not the input, as that would bring up the on-screen keyboard. Nor on page
+    // load, when the visitor hasn't asked for the chat.
+    if (barHadFocus) $closeBtn.focus();
+  } else if (panelHadFocus) {
+    $openBtn.focus({ preventScroll: true });
+  }
 }
 
 // ─── Section Matching ────────────────────────────────────────────────────────
@@ -257,6 +343,32 @@ function cancelJump() {
   jump?.abort();
 }
 
+/**
+ * Scroll mode on small screens: text reflows when the screen is rotated, so go
+ * back to the same point in the current section.
+ */
+function keepPlaceOnResize() {
+  let width = $mainContent.clientWidth;
+  let wasSmall = smallScreen.matches;
+
+  new ResizeObserver(() => {
+    // Switching layout reflows the text even if this column's width stays the
+    // same, as it does when an 820 x 1180 tablet is rotated
+    const changed =
+      $mainContent.clientWidth !== width || smallScreen.matches !== wasSmall;
+    const involvesSmall = wasSmall || smallScreen.matches;
+    width = $mainContent.clientWidth;
+    wasSmall = smallScreen.matches;
+    if (!changed || !involvesSmall || state.mode !== "scroll") return;
+
+    const section = findSection(state.currentSection);
+    $mainContent.scrollTop =
+      section.offsetTop -
+      $scrollBanner.offsetHeight +
+      place * section.offsetHeight;
+  }).observe($mainContent);
+}
+
 // ─── Mode Switching ───────────────────────────────────────────────────────────
 
 /** Update the page to match state.mode. */
@@ -282,6 +394,7 @@ function triggerScrollMode() {
   applyMode();
   reply(config.messages.scroll);
   saveState();
+  setDrawer(false);
 }
 
 function triggerChatMode() {
@@ -305,6 +418,7 @@ function updateStatus() {
   $input.placeholder = isOffline
     ? config.placeholderOffline
     : config.placeholder;
+  $barText.textContent = $input.placeholder;
 }
 
 function triggerExit() {
@@ -323,6 +437,7 @@ function triggerExit() {
   updateHeaderLabel(null);
   reply(config.messages.exit);
   saveState();
+  setDrawer(false);
 }
 
 function triggerRestart() {
@@ -340,6 +455,7 @@ function triggerRestart() {
   updateHeaderLabel(state.currentSection);
   reply(config.messages.restart);
   saveState();
+  setDrawer(true);
 }
 
 // ─── Message Rendering ────────────────────────────────────────────────────────
@@ -366,7 +482,15 @@ function renderMessage({ type, text, ts }) {
 
   const bubble = document.createElement("div");
   bubble.className = "chat-msg-bubble mono--medium";
-  bubble.textContent = text;
+  if (type === "system") {
+    // Each line keeps its line break, so the text reads the same either way
+    const lines = text.match(/.*\n|.+$/g) ?? [];
+    bubble.append(
+      ...lines.map((line) => (menuLabel(line) ? createMenuItem(line) : line)),
+    );
+  } else {
+    bubble.textContent = text;
+  }
 
   const timestamp = document.createElement("div");
   timestamp.className = "chat-msg-timestamp mono--extra-small";
@@ -375,6 +499,30 @@ function renderMessage({ type, text, ts }) {
   msg.appendChild(bubble);
   msg.appendChild(timestamp);
   $messages.appendChild(msg);
+}
+
+/** The label in a menu line like "  2 — INTRO", if that section still exists. */
+function menuLabel(line) {
+  const label = line.match(/^\s*\d+ — (.+)/)?.[1].trim();
+  const exists = $sections.some(
+    (s) => s.dataset.menuLabel === label?.toLowerCase(),
+  );
+  return exists ? label : null;
+}
+
+function createMenuItem(line) {
+  const item = document.createElement(smallScreen.matches ? "button" : "span");
+  item.className = "chat-menu-item";
+  item.textContent = line;
+  if (smallScreen.matches) {
+    item.type = "button";
+    item.addEventListener("click", () => {
+      // One at a time: ignore taps while the last choice is still opening
+      if ($messages.querySelector(".typing-indicator")) return;
+      submit(menuLabel(line));
+    });
+  }
+  return item;
 }
 
 function showTyping(callback) {
@@ -422,6 +570,9 @@ function followScroll() {
     $sections.findLast((s) => s.getBoundingClientRect().top <= middle) ??
     $sections[0];
   const { sectionId } = section.dataset;
+  place =
+    ($mainContent.scrollTop + $scrollBanner.offsetHeight - section.offsetTop) /
+    section.offsetHeight;
   if (sectionId === state.currentSection) return;
 
   state.currentSection = sectionId;

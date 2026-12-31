@@ -151,4 +151,21 @@ import DividerAccent from "./DividerAccent.astro";
     width: 17px;
     height: 17px;
   }
+
+  /* Phones: give the section label the room it needs */
+  @media (width < 600px) {
+    .site-header {
+      grid-template-columns: auto 1fr auto;
+      gap: 16px;
+      padding: 0 16px;
+    }
+
+    .header-brand .vol {
+      display: none;
+    }
+
+    .header-section-label {
+      justify-content: center;
+    }
+  }
 </style>

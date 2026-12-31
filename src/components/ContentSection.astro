@@ -327,6 +327,12 @@ const components = { p: Paragraph, blockquote: PullQuote, Figure };
 
   .hero__image-caption {
     max-width: 50ch;
+
+    /* The caption is shifted right, so stop it running off the screen */
+    @media (width < 900px) {
+      --caption-position-left: var(--section-space-inline);
+      max-width: min(50ch, 100% - var(--caption-position-left));
+    }
   }
 
   /* Section: Tags

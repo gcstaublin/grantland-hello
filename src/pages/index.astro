@@ -55,10 +55,12 @@ const menu = sections
     />
   </head>
   <body>
-    <div class="l-page">
+    <div class="l-page js-l-page">
       <Header meta={content.meta} />
       <main class="main__content" id="js-main__content">
-        <div class="scroll-mode-banner scroll-mode__banner">
+        <div
+          class="scroll-mode-banner scroll-mode__banner js-scroll-mode__banner"
+        >
           <strong>SCROLL MODE</strong> — all files accessible — type CHAT to return
           to directed mode
         </div>
@@ -98,7 +100,9 @@ const menu = sections
               allowfullscreen
               loading="lazy"></iframe>
           </div>
-          <button class="offline-cta mono--small">{content.offline.cta}</button>
+          <button class="offline-cta mono--small js-offline-cta">
+            {content.offline.cta}
+          </button>
         </section>
       </main>
       <!-- Chat panel -->

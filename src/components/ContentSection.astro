@@ -56,7 +56,9 @@ const components = { p: Paragraph, blockquote: PullQuote, Figure };
   <div class="section-body">
     {
       section.lead && (
-        <p class="section-lead body--extra-large">{section.lead}</p>
+        <p class="section-lead body--extra-large text--oblique">
+          {section.lead}
+        </p>
       )
     }
 
